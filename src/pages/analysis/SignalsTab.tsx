@@ -1,5 +1,5 @@
 // Signals tab (F24): synchronized charts, zoom, averages, raw frames, downloads (FR-44, FR-45).
-import { Download, Eye, EyeOff, RotateCcw } from "lucide-react";
+import { Columns2, Download, Eye, EyeOff, RotateCcw, Rows3, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { rangeStats, useGrid } from "../../app/analysisData";
 import { db } from "../../core/db";
@@ -43,6 +43,8 @@ export default function SignalsTab({
     range: inspect && inspect.day === (day ?? rec.days[0]) ? inspect.range : null,
   });
   const [overlay, setOverlay] = useState(false);
+  const [cols2, setCols2] = useState(false);
+  const [chartLimit, setChartLimit] = useState(8);
   const [normMode, setNormMode] = useState<"auto" | "on" | "off">("auto");
   const [avgOn, setAvgOn] = useState<Set<string>>(() => new Set(rec.setup.avgKeys));
   const [showRaw, setShowRaw] = useState(false);
@@ -149,13 +151,32 @@ export default function SignalsTab({
       extra={keys.length === 1 && raw[keys[0]]?.t.length ? raw[keys[0]] : null}
       normalize={keys.length > 1 && normalize}
       onCsv={() => csv(keys)}
+      onHide={keys.length === 1 ? () => setShown((cur) => cur.filter((x) => x !== keys[0])) : undefined}
     />
   );
 
+  const effKeys = Object.values(rec.effRoles)
+    .map((name) => rec.cols.find((k) => rec.signals[k]?.name === name || k === name))
+    .filter((k): k is string => !!k);
+
   return (
     <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className={`${card} self-start p-4`}>
-        <input className="mb-3 w-full rounded-lg border border-line px-3 py-1.5 text-sm" placeholder={`Search ${rec.cols.length} signals…`} value={q} onChange={(e) => setQ(e.target.value)} />
+      <aside className={`${card} self-start p-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-8rem)] lg:overflow-auto`}>
+        <input className="mb-2 w-full rounded-lg border border-line px-3 py-1.5 text-sm" placeholder={`Search ${rec.cols.length} signals…`} value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="mb-3 flex flex-wrap gap-1.5 text-[11px]">
+          {effKeys.length > 0 && (
+            <button type="button" className="rounded-chip border border-line bg-page px-2 py-0.5 text-ink-2 hover:text-ink" onClick={() => setShown(effKeys)}>
+              Efficiency
+            </button>
+          )}
+          <button type="button" className="rounded-chip border border-line bg-page px-2 py-0.5 text-ink-2 hover:text-ink" onClick={() => setShown(rec.cols.slice(0, 4))}>
+            Top 4
+          </button>
+          <button type="button" className="rounded-chip border border-line bg-page px-2 py-0.5 text-ink-2 hover:text-ink" onClick={() => setShown([])}>
+            Clear
+          </button>
+          <span className="ml-auto self-center text-ink-3 tabular">{shown.length} on</span>
+        </div>
         {groups.map(([g, keys]) => (
           <div key={g} className="mb-3">
             <p className="mb-1 text-xs text-ink-2">{g}</p>
@@ -187,6 +208,18 @@ export default function SignalsTab({
               </button>
             ))}
           </div>
+          {!overlay && shown.length > 1 && (
+            <button
+              type="button"
+              aria-pressed={cols2}
+              title={cols2 ? "Switch to 1 column" : "Switch to 2 columns"}
+              onClick={() => setCols2((v) => !v)}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium ${cols2 ? "border-accent bg-tint text-primary" : "border-line bg-surface hover:bg-subtle"}`}
+            >
+              {cols2 ? <Columns2 size={13} aria-hidden="true" /> : <Rows3 size={13} aria-hidden="true" />}
+              {cols2 ? "2 col" : "1 col"}
+            </button>
+          )}
           {([["Full day", null], ["1 h", 3600], ["10 min", 600]] as const).map(([l, s]) => (
             <button
               key={l}
@@ -237,7 +270,20 @@ export default function SignalsTab({
         )}
         <p className="text-xs text-ink-2">Drag across a chart to zoom. Double-click to reset. Time is the recorded wall-clock time.</p>
         {!shown.length && <div className={`${card} text-sm text-ink-2`}>Select a signal on the left to show its chart.</div>}
-        {overlay && shown.length ? chartCard(shown) : shown.map((k) => chartCard([k]))}
+        {overlay && shown.length ? (
+          chartCard(shown)
+        ) : (
+          <>
+            <div className={cols2 ? "grid gap-4 xl:grid-cols-2" : "flex flex-col gap-4"}>
+              {shown.slice(0, chartLimit).map((k) => chartCard([k]))}
+            </div>
+            {shown.length > chartLimit && (
+              <button type="button" className={`${btn} self-center`} onClick={() => setChartLimit((n) => n + 8)}>
+                Show more ({shown.length - chartLimit} hidden)
+              </button>
+            )}
+          </>
+        )}
       </div>
     </div>
   );
@@ -257,6 +303,7 @@ function SignalChartCard(p: {
   extra: Extra | null;
   normalize?: boolean;
   onCsv: () => void;
+  onHide?: () => void;
 }) {
   const ref = useRef<HTMLElement>(null);
   const unit = p.rec.signals[p.keys[0]]?.unit ?? "";
@@ -299,6 +346,11 @@ function SignalChartCard(p: {
             onCsv={p.onCsv}
             getSvgData={() => ({ ...seriesData(p.grid, p.theDay, p.defs, p.range), series: p.defs })}
           />
+          {p.onHide && (
+            <button type="button" aria-label={`Hide ${p.keys[0]}`} onClick={p.onHide} className="rounded-lg p-1 text-ink-3 hover:bg-subtle hover:text-ink">
+              <X size={14} aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
       <Suspense fallback={<div className="h-44" />}>
