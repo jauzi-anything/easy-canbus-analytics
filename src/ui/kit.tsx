@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router";
+import { getNumLocale } from "./format";
 import { TopBar } from "./shell";
 
 export const card = "rounded-card border border-line bg-surface p-6 shadow-[0_1px_2px_rgba(16,17,21,0.04)]";
@@ -107,4 +108,4 @@ export function Badge({ tone, children }: { tone: "ok" | "warn" | "bad" | "info"
 }
 
 export const fmtNum = (v: number | null | undefined, digits = 2) =>
-  v === null || v === undefined || !Number.isFinite(v) ? "—" : v.toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+  v === null || v === undefined || !Number.isFinite(v) ? "—" : v.toLocaleString(getNumLocale(), { maximumFractionDigits: digits, minimumFractionDigits: 0 });

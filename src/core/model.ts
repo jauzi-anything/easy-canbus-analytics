@@ -29,6 +29,11 @@ export interface Settings {
   memoryBudgetMb: number;
   notify: boolean;
   numberFormat: "en" | "id";
+  dateFormat: "dmy" | "iso";
+  theme: "light" | "dark" | "system";
+  defaultResampleMs: number;
+  defaultSplitByDay: boolean;
+  defaultKeepRaw: boolean;
 }
 
 export interface SavedDbc {
@@ -106,6 +111,39 @@ export interface Quality {
 
 export type AnalysisStatus = "running" | "completed" | "completed_notes" | "stopped" | "nodata" | "cancelled" | "failed";
 
+export type WidgetType = "kpi" | "timeseries" | "scatter" | "histogram" | "summary" | "note";
+
+export interface WidgetSpec {
+  id: string;
+  type: WidgetType;
+  colSpan: 3 | 4 | 6 | 8 | 12;
+  title: string;
+  signals: string[]; // signal names so layouts work across compatible DBCs
+  agg?: "avg" | "min" | "max" | "delta";
+  metric?: "kmKwhVxi" | "distanceKm" | "eNetKwh" | "regenPct" | "sohPct";
+  summaryKind?: "energy_flow" | "running_hours";
+  normalize?: boolean;
+  avgLine?: boolean;
+  warnAbove?: number;
+  warnBelow?: number;
+  note?: string;
+}
+
+export interface DashboardTemplate {
+  id: string;
+  name: string;
+  builtIn: boolean;
+  description: string;
+  widgets: WidgetSpec[];
+  updatedAt: number;
+}
+
+export interface AnalysisBriefing {
+  templateId: string | null;
+  modified: boolean;
+  widgets: WidgetSpec[];
+}
+
 export interface AnalysisRecord {
   id: string;
   name: string;
@@ -133,6 +171,7 @@ export interface AnalysisRecord {
   rawMsgNames?: string[];
   rawIndex?: { key: string; t0: number; t1: number }[]; // raw blocks with their time range (epoch s)
   log: string[];
+  briefing?: AnalysisBriefing;
 }
 
 export interface ExportRecord {

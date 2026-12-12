@@ -30,7 +30,7 @@ Status: **Selesai** = sesuai requirement; **Sebagian** = jalan dengan catatan; *
 | FR-62, FR-63 | Storage dan About | Selesai | |
 | FR-65, FR-66, FR-67 | Help, browser tidak didukung, 404 | Selesai | |
 | FR-70 | Offline | Selesai | Service worker (vite-plugin-pwa), diuji di E2E |
-| FR-59, FR-60, FR-61, FR-64, FR-68, FR-69, FR-71 | Halaman template, Home, Settings umum, command palette, mobile, dark, sample report | R2 | Settings saat ini hanya anggaran memori |
+| FR-59, FR-60, FR-61, FR-64, FR-68, FR-69, FR-71 | Halaman template, Home, Settings umum, command palette, mobile, dark mode, sample report | Selesai | Semua fitur R2 serta BI-style Briefing dashboard builder sudah terpasang |
 
 ## 2. Requirement non-fungsional (hasil ukur)
 
@@ -61,11 +61,10 @@ Status: **Selesai** = sesuai requirement; **Sebagian** = jalan dengan catatan; *
 
 | Perintah | Isi |
 |---|---|
-| `npm test` | 37 unit test: DBC (encoding, ID 29-bit, multiplexer, error baris), decode, ASC, intake, ZIP/ZIP64, agregasi, jendela efisiensi, tabel harian, estimasi |
+| `npm test` | 41 unit test: DBC (encoding, ID 29-bit, multiplexer, error baris), decode, ASC, intake, ZIP/ZIP64, agregasi, jendela efisiensi, tabel harian, estimasi, sample report, briefing |
 | `npm run e2e` | Alur penuh di Chrome lokal: files → signals → settings → review → run → semua tab → export ZIP → library → offline |
 | `npm run bench` | Throughput engine pada file sintetis berukuran realistis |
 
 ## 5. Yang perlu dilakukan berikutnya
 
 1. Uji kesetaraan dengan output desktop pada data asli (TC-113), uji kinerja di browser dengan 1 hari dan 7 hari data (TC-110), dan buka manual `.xlsx` di Excel 365 (NFR-12).
-2. Fitur R2 (`halaman template`, `Home`, `Settings umum`, `command palette`, `mobile`, `dark mode`, `sample report`).

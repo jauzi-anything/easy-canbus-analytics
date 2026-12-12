@@ -3,14 +3,44 @@ import { AlertTriangle, Bus, CheckCircle2, Plus, Search, X, XCircle } from "luci
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { loadLibrary, useSetup } from "../app/setupStore";
+import { applyTheme } from "../app/theme";
 import { bus } from "../core/bus";
-import { db, deleteAnalysis, getSettings, putSettings } from "../core/db";
+import { db, deleteAnalysis, getDbStatus, getSettings, putSettings } from "../core/db";
 import type { AnalysisRecord, Settings, Vehicle } from "../core/model";
 import { AppShell } from "../ui/appShell";
-import { fmtBytes, fmtDateRange } from "../ui/format";
+import { fmtBytes, fmtDateRange, setFormatPrefs } from "../ui/format";
 import { Badge, Modal, Sparkline, btn, btnPrimary, card, fmtNum, input } from "../ui/kit";
 import { APP_VERSION } from "./analysis/QualityTab";
 import { NewVehicle } from "./Settings";
+
+function useDbStatus() {
+  const [st, setSt] = useState(getDbStatus);
+  useEffect(() => {
+    const sync = () => setSt(getDbStatus());
+    sync();
+    window.addEventListener("cbw:db-status", sync);
+    return () => window.removeEventListener("cbw:db-status", sync);
+  }, []);
+  return st;
+}
+
+function DbBanner() {
+  const st = useDbStatus();
+  if (!st.blocked && !st.error) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning-tint px-4 py-3 text-sm text-warning-text">
+      <span className="flex items-center gap-2">
+        <AlertTriangle size={16} className="shrink-0" aria-hidden="true" />
+        {st.blocked
+          ? "Local database is waiting on another open tab or window of CANBus Processor. Your saved data is still safe — close other tabs of this app and reload."
+          : `Could not open local browser database (${st.error}).`}
+      </span>
+      <button type="button" className={btn} onClick={() => location.reload()}>
+        Reload
+      </button>
+    </div>
+  );
+}
 
 function useAnalyses(): [AnalysisRecord[], () => void] {
   const [list, setList] = useState<AnalysisRecord[]>([]);
@@ -18,7 +48,8 @@ function useAnalyses(): [AnalysisRecord[], () => void] {
   useEffect(() => {
     void db()
       .then((d) => d.getAll("analyses"))
-      .then((l) => setList(l.sort((a, b) => b.createdAt - a.createdAt)));
+      .then((l) => setList(l.sort((a, b) => b.createdAt - a.createdAt)))
+      .catch(() => {});
     const offs = [bus.on("analysis.completed", () => setN((x) => x + 1)), bus.on("analysis.started", () => setN((x) => x + 1))];
     return () => offs.forEach((o) => o());
   }, [n]);
@@ -57,6 +88,7 @@ export function Analyses() {
             <Plus size={16} aria-hidden="true" /> New analysis
           </Link>
         </div>
+        <DbBanner />
         <div className="flex flex-wrap gap-2">
           <label className="relative min-w-60 flex-1">
             <Search size={16} className="absolute left-3 top-2.5 text-ink-3" aria-hidden="true" />
@@ -309,17 +341,20 @@ export const REQUIRED_CAPS = ["WebAssembly", "Web Workers", "IndexedDB"];
 export function SettingsPage() {
   const [s, setS] = useState<Settings | null>(null);
   const [list, reload] = useAnalyses();
+  const dbSt = useDbStatus();
   const [usage, setUsage] = useState<{ used: number; quota: number } | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [wipe, setWipe] = useState(false);
   useEffect(() => {
-    void getSettings().then(setS);
+    void getSettings().then(setS).catch(() => {});
     void navigator.storage?.estimate?.().then((e) => setUsage({ used: e.usage ?? 0, quota: e.quota ?? 0 }));
     void navigator.storage?.persisted?.().then(setPersisted);
   }, [list]);
   const update = async (p: Partial<Settings>) => {
     const n = { ...s!, ...p };
     setS(n);
+    setFormatPrefs(n);
+    applyTheme(n.theme);
     await putSettings(n);
     useSetup.setState({ settings: n });
   };
@@ -328,15 +363,71 @@ export function SettingsPage() {
     <AppShell crumbs={[{ label: "Settings" }]}>
       <div className="mx-auto flex max-w-[900px] flex-col gap-6">
         <h1 className="text-2xl font-bold tracking-[-0.4px]">Settings</h1>
+        <DbBanner />
+        {!s && !dbSt.blocked && !dbSt.error && <p className="text-sm text-ink-2">Loading settings…</p>}
         {s && (
-          <section className={card}>
-            <h2 className="mb-3 font-semibold">Processing</h2>
-            <label className="block text-sm">
-              Memory budget for processing: <strong>{s.memoryBudgetMb.toLocaleString("en-US")} MB</strong>
-              <input type="range" min={500} max={3000} step={100} value={s.memoryBudgetMb} onChange={(e) => update({ memoryBudgetMb: Number(e.target.value) })} className="mt-2 w-full accent-[var(--color-primary)]" />
-              <span className="text-xs text-ink-2">The app stops a run before it goes far above this. Default 1,000 MB.</span>
-            </label>
-          </section>
+          <>
+            <section className={card}>
+              <h2 className="mb-3 font-semibold">Appearance &amp; formatting</h2>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <label className="text-sm">
+                  <span className="text-ink-2">Theme</span>
+                  <select className={`${input} mt-1`} value={s.theme} onChange={(e) => void update({ theme: e.target.value as Settings["theme"] })}>
+                    <option value="light">Light</option>
+                    <option value="dark">Dark</option>
+                    <option value="system">System</option>
+                  </select>
+                </label>
+                <label className="text-sm">
+                  <span className="text-ink-2">Number format</span>
+                  <select className={`${input} mt-1`} value={s.numberFormat} onChange={(e) => void update({ numberFormat: e.target.value as Settings["numberFormat"] })}>
+                    <option value="en">1,234.56 (US)</option>
+                    <option value="id">1.234,56 (ID/EU)</option>
+                  </select>
+                </label>
+                <label className="text-sm">
+                  <span className="text-ink-2">Date format</span>
+                  <select className={`${input} mt-1`} value={s.dateFormat} onChange={(e) => void update({ dateFormat: e.target.value as Settings["dateFormat"] })}>
+                    <option value="dmy">12 Sep 2026</option>
+                    <option value="iso">2026-09-12</option>
+                  </select>
+                </label>
+              </div>
+            </section>
+            <section className={card}>
+              <h2 className="mb-3 font-semibold">Processing &amp; defaults</h2>
+              <label className="block text-sm">
+                Memory budget for processing: <strong>{s.memoryBudgetMb.toLocaleString("en-US")} MB</strong>
+                <input type="range" min={500} max={3000} step={100} value={s.memoryBudgetMb} onChange={(e) => void update({ memoryBudgetMb: Number(e.target.value) })} className="mt-2 w-full accent-[var(--color-primary)]" />
+                <span className="text-xs text-ink-2">The app stops a run before it goes far above this. Default 1,000 MB.</span>
+              </label>
+              <div className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+                <label className="text-sm">
+                  <span className="text-ink-2">Default detail level</span>
+                  <select className={`${input} mt-1`} value={s.defaultResampleMs} onChange={(e) => void update({ defaultResampleMs: Number(e.target.value) })}>
+                    <option value={0}>Standard · 1 s (Auto)</option>
+                    <option value={100}>High detail · 100 ms</option>
+                    <option value={1000}>1 s fixed</option>
+                    <option value={5000}>5 s</option>
+                  </select>
+                </label>
+                <div className="flex flex-col justify-center gap-2 text-sm">
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={s.defaultSplitByDay} onChange={(e) => void update({ defaultSplitByDay: e.target.checked })} className="accent-[var(--color-primary)]" />
+                    Split report by day by default
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={s.defaultKeepRaw} onChange={(e) => void update({ defaultKeepRaw: e.target.checked })} className="accent-[var(--color-primary)]" />
+                    Keep raw frames by default
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={s.notify} onChange={(e) => void update({ notify: e.target.checked })} className="accent-[var(--color-primary)]" />
+                    Notify when done by default
+                  </label>
+                </div>
+              </div>
+            </section>
+          </>
         )}
         <section className={card}>
           <h2 className="mb-3 font-semibold">Storage</h2>
@@ -413,7 +504,7 @@ export function SettingsPage() {
                   className={`${btnPrimary} bg-danger hover:bg-danger`}
                   onClick={async () => {
                     const d = await db();
-                    for (const st of ["analyses", "blobs", "vehicles", "templates", "dbcs", "exports", "settings"] as const) await d.clear(st);
+                    for (const st of ["analyses", "blobs", "vehicles", "templates", "dashboards", "dbcs", "exports", "settings"] as const) await d.clear(st);
                     location.href = "/";
                   }}
                 >

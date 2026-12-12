@@ -3,6 +3,7 @@ import { ArrowRight, Circle, FileSpreadsheet, FilePlus2, FolderOpen, ShieldCheck
 import { Link, useNavigate } from "react-router";
 import { useRecentAnalyses, useSavedDbcs } from "../app/library";
 import { send } from "../app/engineClient";
+import { ensureSampleReport } from "../app/sampleReport";
 import { startNewAnalysis } from "../app/setupStore";
 import { env, type SourceInput } from "../core/events";
 import { useWindowDrop } from "../ui/fileDrop";
@@ -31,8 +32,11 @@ export default function Landing() {
     <div className="flex min-h-screen flex-col">
       <TopBar />
       <DropOverlay show={dragging} />
-      <main className="flex flex-1 flex-col items-center justify-between px-8 pb-10 pt-36">
+      <main className="flex flex-1 flex-col items-center justify-between px-6 pb-10 pt-14 lg:px-8 lg:pt-36">
         <div className="flex w-full max-w-[720px] flex-col items-center gap-6 text-center">
+          <div className="rounded-lg border border-warning/40 bg-warning-tint px-4 py-2 text-xs text-warning-text lg:hidden">
+            Processing large CAN logs works best on desktop Chrome or Edge. You can still browse saved reports and the sample report here.
+          </div>
           <div className="flex flex-col items-center gap-4">
             <h1 className="text-[40px] font-bold leading-[48px] tracking-[-0.8px]">Process CAN bus data</h1>
             <p className="max-w-[640px] text-lg text-ink-2">
@@ -44,7 +48,7 @@ export default function Landing() {
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <FilePickerButton
               onFiles={addFiles}
-              className="inline-flex h-16 w-80 items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold text-white transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="inline-flex h-16 w-full items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold text-white transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-80"
             >
               <Upload size={20} aria-hidden="true" />
               Select files
@@ -82,9 +86,18 @@ export default function Landing() {
             </p>
           )}
 
-          <p className="flex items-center gap-1.5 text-xs font-medium text-success-text">
-            <ShieldCheck size={16} aria-hidden="true" />
-            Files are not uploaded. Processing happens on this computer.
+          <p className="flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-success-text">
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck size={16} aria-hidden="true" />
+              Files are not uploaded. Processing happens on this computer.
+            </span>
+            <button
+              type="button"
+              onClick={() => void ensureSampleReport().then((id) => navigate(`/analyses/${id}`))}
+              className="text-primary hover:underline"
+            >
+              Try sample report →
+            </button>
           </p>
         </div>
 

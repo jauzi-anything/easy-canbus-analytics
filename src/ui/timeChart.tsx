@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
+import { useSetup } from "../app/setupStore";
 import { meanGrid, type Grid } from "../engine/aggregate";
 import { MS_PER_DAY, RESAMPLE_STEPS_MS } from "../engine/config";
 import { useWidth } from "./charts";
@@ -61,6 +62,7 @@ export default function TimeChart(p: {
   const [wrap, w] = useWidth<HTMLDivElement>();
   const el = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
+  const theme = useSetup((s) => s.settings.theme);
   const data = useMemo(() => seriesData(p.grid, p.day, p.series, p.range), [p.grid, p.day, p.series, p.range]);
   const onRange = useRef(p.onRange);
   useEffect(() => {
@@ -80,6 +82,9 @@ export default function TimeChart(p: {
         })
       : rawCols;
     const avgs = p.normalize ? [] : p.series.map((s) => s.avg).filter((v): v is number => v !== null && v !== undefined && Number.isFinite(v));
+    const cs = getComputedStyle(document.documentElement);
+    const axisClr = cs.getPropertyValue("--color-ink-3").trim() || "#6B7280";
+    const gridClr = cs.getPropertyValue("--color-line").trim() || "#E7E8EC";
     const opts: uPlot.Options = {
       width: w,
       height: p.height ?? 180,
@@ -90,16 +95,16 @@ export default function TimeChart(p: {
       scales: { x: { time: true }, ...(p.normalize ? { y: { range: [0, 100] } } : {}) },
       axes: [
         {
-          stroke: "#6B7280",
-          grid: { stroke: "#E7E8EC", width: 1 },
-          ticks: { stroke: "#E7E8EC" },
+          stroke: axisClr,
+          grid: { stroke: gridClr, width: 1 },
+          ticks: { stroke: gridClr },
           font: "11px sans-serif",
           values: (_u, splits) => splits.map((v) => new Date(v * 1000).toISOString().slice(11, splits.length > 1 && splits[1] - splits[0] < 60 ? 19 : 16)),
         },
         {
-          stroke: "#6B7280",
-          grid: { stroke: "#E7E8EC", width: 1 },
-          ticks: { stroke: "#E7E8EC" },
+          stroke: axisClr,
+          grid: { stroke: gridClr, width: 1 },
+          ticks: { stroke: gridClr },
           font: "11px sans-serif",
           size: 56,
           label: p.normalize ? "% of range" : p.series.length === 1 ? p.series[0].unit : "",
@@ -173,7 +178,7 @@ export default function TimeChart(p: {
       plot.current?.destroy();
       plot.current = null;
     };
-  }, [data, w, p.height, p.series, p.syncKey, p.extra, p.normalize]);
+  }, [data, w, p.height, p.series, p.syncKey, p.extra, p.normalize, theme]);
 
   return (
     <div ref={wrap} className="w-full" onDoubleClick={() => p.onRange?.(null)}>

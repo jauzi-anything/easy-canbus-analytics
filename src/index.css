@@ -35,6 +35,30 @@
   --radius-card: 12px;
 }
 
+[data-theme="dark"] {
+  --color-page: #0b0c0f;
+  --color-sidebar: #0f1115;
+  --color-surface: #14161b;
+  --color-subtle: #1b1e24;
+  --color-line: #23262d;
+  --color-ink: #edeef0;
+  --color-ink-2: #8d93a0;
+  --color-ink-3: #9ca3af;
+  --color-primary: #5b8cff;
+  --color-primary-hover: #4778f5;
+  --color-accent: #5b8cff;
+  --color-tint: #18233d;
+  --color-success-text: #4ade80;
+  --color-success-tint: #0d2618;
+  --color-warning-text: #fbbf24;
+  --color-warning-tint: #291f0b;
+  --color-danger-tint: #2a1215;
+}
+
+[data-theme="dark"] .u-legend {
+  color: var(--color-ink);
+}
+
 html,
 body,
 #root {
@@ -57,5 +81,20 @@ body {
   * {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+@media print {
+  aside,
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+  body {
+    background: #ffffff !important;
   }
 }

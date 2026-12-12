@@ -1,4 +1,14 @@
-export const fmtInt = (n: number) => n.toLocaleString("en-US");
+let numLocale = "en-US";
+let dateStyle: "dmy" | "iso" = "dmy";
+
+export function setFormatPrefs(p: { numberFormat?: "en" | "id"; dateFormat?: "dmy" | "iso" }): void {
+  if (p.numberFormat) numLocale = p.numberFormat === "id" ? "id-ID" : "en-US";
+  if (p.dateFormat) dateStyle = p.dateFormat;
+}
+
+export const getNumLocale = () => numLocale;
+
+export const fmtInt = (n: number) => n.toLocaleString(numLocale);
 
 export function fmtBytes(b: number): string {
   if (b >= 1024 ** 3) return `${(b / 1024 ** 3).toFixed(2)} GB`;
@@ -15,8 +25,9 @@ export function fmtCount(n: number): string {
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** "12–18 Sep 2026" from ISO dates. */
+/** "12–18 Sep 2026" or ISO range depending on settings. */
 export function fmtDateRange(first: string, last: string): string {
+  if (dateStyle === "iso") return first === last ? first : `${first} – ${last}`;
   const [y1, m1, d1] = first.split("-").map(Number);
   const [y2, m2, d2] = last.split("-").map(Number);
   if (first === last) return `${d1} ${MON[m1 - 1]} ${y1}`;

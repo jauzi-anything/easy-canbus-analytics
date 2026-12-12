@@ -1,7 +1,9 @@
 // Signals tab (F24): synchronized charts, zoom, averages, raw frames, downloads (FR-44, FR-45).
-import { Columns2, Download, Eye, EyeOff, RotateCcw, Rows3, X } from "lucide-react";
+import { Columns2, Download, Eye, EyeOff, Pin, RotateCcw, Rows3, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { rangeStats, useGrid } from "../../app/analysisData";
+import { pinWidgetToBriefing } from "../../app/briefing";
+import { dropToast, pushToast } from "../../app/exportClient";
 import { db } from "../../core/db";
 import type { AnalysisRecord } from "../../core/model";
 import { categoryOf } from "../../engine/categories";
@@ -29,11 +31,13 @@ export default function SignalsTab({
   day,
   onDay,
   inspect,
+  onReload,
 }: {
   rec: AnalysisRecord;
   day: string | null;
   onDay: (d: string) => void;
   inspect?: InspectSlice | null;
+  onReload?: () => void;
 }) {
   const grid = useGrid(rec);
   const [shown, setShown] = useState<string[]>(() => rec.cols.slice(0, 4));
@@ -151,6 +155,21 @@ export default function SignalsTab({
       extra={keys.length === 1 && raw[keys[0]]?.t.length ? raw[keys[0]] : null}
       normalize={keys.length > 1 && normalize}
       onCsv={() => csv(keys)}
+      onPin={async () => {
+        const names = keys.map((k) => rec.signals[k]?.name ?? k);
+        const title = keys.length === 1 ? names[0] : `Overlay (${names.slice(0, 2).join(", ")}${names.length > 2 ? "…" : ""})`;
+        await pinWidgetToBriefing(rec, {
+          type: "timeseries",
+          colSpan: keys.length > 1 ? 12 : 6,
+          title,
+          signals: names,
+          normalize: keys.length > 1 ? normalize : undefined,
+          avgLine: keys.length === 1 ? avgOn.has(keys[0]) : undefined,
+        });
+        onReload?.();
+        pushToast({ id: "pin-brief", kind: "ok", text: `Pinned "${title}" to Briefing.` });
+        setTimeout(() => dropToast("pin-brief"), 3000);
+      }}
       onHide={keys.length === 1 ? () => setShown((cur) => cur.filter((x) => x !== keys[0])) : undefined}
     />
   );
@@ -303,6 +322,7 @@ function SignalChartCard(p: {
   extra: Extra | null;
   normalize?: boolean;
   onCsv: () => void;
+  onPin?: () => void;
   onHide?: () => void;
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -338,6 +358,11 @@ function SignalChartCard(p: {
               />
               Avg line
             </label>
+          )}
+          {p.onPin && (
+            <button type="button" title="Pin to Briefing" aria-label={`Pin ${title} to Briefing`} onClick={() => void p.onPin!()} className="rounded-lg border border-line bg-surface p-1.5 text-ink-2 hover:bg-subtle hover:text-primary">
+              <Pin size={14} aria-hidden="true" />
+            </button>
           )}
           <ChartMenu
             title={title}

@@ -1,11 +1,14 @@
 // New-analysis setup. Engine facts (catalog, previews, estimate) come from events; user choices are local state.
 import { create } from "zustand";
 import { bus } from "../core/bus";
-import { db, getSettings } from "../core/db";
+import { db, DEFAULT_SETTINGS, getSettings } from "../core/db";
 import { env, type DbcSummary, type EstimateView } from "../core/events";
 import type { AnalysisSetup, SamplePreview, Settings, SignalInfo, Template, Vehicle } from "../core/model";
 import { PRESET_EFFICIENCY_REPORT } from "../engine/config";
+import { setFormatPrefs } from "../ui/format";
 import { send } from "./engineClient";
+import { useRuns } from "./runStore";
+import { applyTheme } from "./theme";
 
 export const BUILTIN_TEMPLATES: Template[] = [
   {
@@ -54,7 +57,7 @@ export const useSetup = create<SetupState>(() => ({
   setup: defaultSetup(),
   templates: BUILTIN_TEMPLATES,
   vehicles: [],
-  settings: { memoryBudgetMb: 1000, notify: false, numberFormat: "en" },
+  settings: DEFAULT_SETTINGS,
   estimate: null,
   modified: false,
   returnTo: null,
@@ -101,21 +104,33 @@ export function applyVehicle(v: Vehicle): void {
   patchSetup({ vehicle: { id: v.id, name: v.name, capacityKwh: v.capacityKwh, currentSign: v.currentSign, roleOverrides: v.roleOverrides } });
 }
 
-/** Fresh analysis from the landing page: keep signal and vehicle choices, reset name and day limit. */
+/** Fresh analysis from the landing page: apply user defaults, keep signal and vehicle choices. */
 export function startNewAnalysis(): void {
-  patchSetup({ name: "", maxDays: null });
+  const s = useSetup.getState().settings;
+  patchSetup({
+    name: "",
+    maxDays: null,
+    resampleMs: s.defaultResampleMs,
+    splitByDay: s.defaultSplitByDay,
+    keepRaw: s.defaultKeepRaw,
+  });
   setReturnTo(null);
 }
 
 export async function loadLibrary(): Promise<void> {
   const d = await db();
   const [templates, vehicles, settings] = await Promise.all([d.getAll("templates"), d.getAll("vehicles"), getSettings()]);
+  setFormatPrefs(settings);
+  applyTheme(settings.theme);
+  useRuns.setState({ notify: settings.notify });
   useSetup.setState({
     templates: [...BUILTIN_TEMPLATES, ...templates.sort((a, b) => a.createdAt - b.createdAt)],
     vehicles: vehicles.sort((a, b) => a.createdAt - b.createdAt),
     settings,
   });
 }
+
+if (typeof indexedDB !== "undefined") void loadLibrary().catch(() => {});
 
 export async function saveTemplate(name: string): Promise<Template> {
   const { setup, catalog } = useSetup.getState();

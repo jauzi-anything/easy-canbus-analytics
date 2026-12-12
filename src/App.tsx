@@ -16,6 +16,8 @@ const Review = lazy(() => import("./pages/Review"));
 const Analysis = lazy(() => import("./pages/analysis/Analysis"));
 const Analyses = lazy(() => import("./pages/Library").then((m) => ({ default: m.Analyses })));
 const Compare = lazy(() => import("./pages/Compare"));
+const Home = lazy(() => import("./pages/Home"));
+const Templates = lazy(() => import("./pages/Templates"));
 const Vehicles = lazy(() => import("./pages/Library").then((m) => ({ default: m.Vehicles })));
 const SettingsPage = lazy(() => import("./pages/Library").then((m) => ({ default: m.SettingsPage })));
 
@@ -65,11 +67,13 @@ const router = createBrowserRouter([
       { path: "/new/signals", element: <Signals /> },
       { path: "/new/settings", element: <Settings /> },
       { path: "/new/review", element: <Review /> },
+      { path: "/home", element: <Home /> },
       { path: "/analyses", element: <Analyses /> },
       { path: "/compare", element: <Compare /> },
       { path: "/analyses/:id", element: <Analysis /> },
       { path: "/analyses/:id/:tab", element: <Analysis /> },
       { path: "/vehicles", element: <Vehicles /> },
+      { path: "/templates", element: <Templates /> },
       { path: "/settings", element: <SettingsPage /> },
       { path: "/help", element: <Analyses /> },
       { path: "*", element: <NotFound /> },

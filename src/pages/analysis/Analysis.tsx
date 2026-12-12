@@ -18,6 +18,7 @@ import Overview from "./Overview";
 const EfficiencyTab = lazy(() => import("./EfficiencyTab"));
 const EnergyTab = lazy(() => import("./EnergyTab"));
 const SignalsTab = lazy(() => import("./SignalsTab"));
+const BriefingTab = lazy(() => import("./BriefingTab"));
 const QualityTab = lazy(() => import("./QualityTab"));
 const ExportsTab = lazy(() => import("./ExportsTab"));
 const ExportDialog = lazy(() => import("./ExportDialog"));
@@ -27,6 +28,7 @@ const TABS = [
   ["efficiency", "Efficiency"],
   ["energy", "Energy"],
   ["signals", "Signals"],
+  ["briefing", "Briefing"],
   ["quality", "Data quality"],
   ["exports", "Exports"],
 ] as const;
@@ -149,7 +151,7 @@ function Report({ rec, tab, reload }: { rec: AnalysisRecord; tab: string; reload
         </div>
       </div>
 
-      <nav aria-label="Report" className="flex gap-6 border-b border-line text-sm">
+      <nav aria-label="Report" className="flex gap-6 overflow-x-auto whitespace-nowrap border-b border-line text-sm">
         {TABS.map(([k, label]) => (
           <NavLink key={k} to={`/analyses/${rec.id}/${k}`} className={() => `-mb-px border-b-2 pb-2.5 ${tab === k ? "border-accent font-medium text-ink" : "border-transparent text-ink-2 hover:text-ink"}`}>
             {label}
@@ -157,6 +159,14 @@ function Report({ rec, tab, reload }: { rec: AnalysisRecord; tab: string; reload
         ))}
       </nav>
 
+      {rec.id === "sample" && (
+        <div className="flex items-center justify-between gap-3 rounded-card border border-accent/30 bg-tint px-4 py-2.5 text-sm text-primary" role="status">
+          <span>
+            <strong>Sample report:</strong> synthetic 2-day EV route data for demonstration. Drop your own DBC and ASC files to analyze real logs.
+          </span>
+          <Link to="/" className="shrink-0 font-medium underline">Start your own</Link>
+        </div>
+      )}
       {rec.status === "completed_notes" && !dismissed && tab === "overview" && (
         <div className="flex items-start justify-between gap-3 rounded-card border border-warning/40 bg-warning-tint px-4 py-3 text-sm text-warning-text" role="status">
           <p className="flex gap-2">
@@ -194,7 +204,8 @@ function Report({ rec, tab, reload }: { rec: AnalysisRecord; tab: string; reload
         {tab === "overview" && <Overview rec={rec} day={day} onDay={setDay} onInspect={onInspect} />}
         {tab === "efficiency" && <EfficiencyTab rec={rec} day={day} onExport={() => setExporting(true)} onInspect={onInspect} />}
         {tab === "energy" && <EnergyTab rec={rec} day={day} onDay={setDay} />}
-        {tab === "signals" && <SignalsTab rec={rec} day={day ?? rec.days[0] ?? null} onDay={setDay} inspect={inspect} />}
+        {tab === "signals" && <SignalsTab rec={rec} day={day ?? rec.days[0] ?? null} onDay={setDay} inspect={inspect} onReload={reload} />}
+        {tab === "briefing" && <BriefingTab rec={rec} day={day} onReload={reload} />}
         {tab === "quality" && <QualityTab rec={rec} />}
         {tab === "exports" && <ExportsTab rec={rec} onExport={() => setExporting(true)} />}
         {exporting && <ExportDialog rec={rec} onClose={() => setExporting(false)} />}

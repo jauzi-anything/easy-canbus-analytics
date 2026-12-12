@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 
 export const SERIES = ["#2F6BFF", "#14B8A6", "#F59E0B", "#EC4899", "#8B5CF6", "#64748B", "#22C55E", "#EF4444"];
-const AXIS = "#6B7280";
-const GRID = "#E7E8EC";
+const AXIS = "var(--color-ink-3)";
+const GRID = "var(--color-line)";
+const INK = "var(--color-ink)";
 
 function niceMax(v: number): number {
   if (!(v > 0)) return 1;
@@ -16,7 +17,7 @@ const fmt = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString("e
 
 export function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
   const ref = useRef<T>(null);
-  const [w, setW] = useState(600);
+  const [w, setW] = useState(280);
   useEffect(() => {
     if (!ref.current) return;
     const ro = new ResizeObserver((e) => setW(Math.max(200, Math.floor(e[0].contentRect.width))));
@@ -40,7 +41,7 @@ export function BarDots(p: { labels: string[]; bars: number[]; dots: number[]; a
   const y = (v: number) => padT + ih - (v / max) * ih;
   const [hover, setHover] = useState<number | null>(null);
   return (
-    <div ref={ref} className="relative w-full">
+    <div ref={ref} className="relative w-full overflow-hidden">
       <svg width={w} height={h} role="img" aria-label={`Bar chart, ${p.unit}`}>
         {ticks(max).map((t) => (
           <g key={t}>
@@ -71,11 +72,11 @@ export function BarDots(p: { labels: string[]; bars: number[]; dots: number[]; a
             />
           ) : null,
         )}
-        {p.dots.map((v, i) => (Number.isFinite(v) ? <circle key={i} cx={x(i)} cy={y(v)} r="4.5" fill="#fff" stroke="#0F1115" strokeWidth="1.5" /> : null))}
+        {p.dots.map((v, i) => (Number.isFinite(v) ? <circle key={i} cx={x(i)} cy={y(v)} r="4.5" fill="var(--color-surface)" stroke={INK} strokeWidth="1.5" /> : null))}
         {Number.isFinite(p.avg) && (
           <g>
-            <line x1={padL} x2={w - 8} y1={y(p.avg)} y2={y(p.avg)} stroke="#0F1115" strokeDasharray="4 4" opacity="0.6" />
-            <text x={w - 10} y={y(p.avg) - 5} textAnchor="end" fontSize="11" fill="#0F1115">
+            <line x1={padL} x2={w - 8} y1={y(p.avg)} y2={y(p.avg)} stroke={INK} strokeDasharray="4 4" opacity="0.6" />
+            <text x={w - 10} y={y(p.avg) - 5} textAnchor="end" fontSize="11" fill={INK}>
               Avg {fmt(p.avg)}
             </text>
           </g>
@@ -157,14 +158,14 @@ export function EnergyFlow(p: { total: number; a: { label: string; value: number
   });
   let by = top + aH + gap;
   return (
-    <div ref={ref} className="relative w-full">
+    <div ref={ref} className="relative w-full overflow-hidden">
       <svg width={w} height={h + 20} role="img" aria-label="Energy flow">
-        <rect x={colX[0]} y={top} width={nodeW} height={ih} fill="#0F1115" rx="2" />
+        <rect x={colX[0]} y={top} width={nodeW} height={ih} fill={INK} rx="2" />
         {flow(colX[0] + nodeW, top, top + aH, colX[1], top, top + aH, "#2F6BFF", p.a.label, p.a.value)}
         {flow(colX[0] + nodeW, top + aH, top + aH + bH, colX[1], top + aH + gap, top + aH + gap + bH, "#14B8A6", p.b.label, p.b.value)}
         <rect x={colX[1]} y={top} width={nodeW} height={aH} fill="#2F6BFF" rx="2" onMouseEnter={() => setHover({ label: p.a.label, value: p.a.value, pct: (av / tot) * 100, x: colX[1], y: top })} onMouseLeave={() => setHover(null)} />
         <rect x={colX[1]} y={top + aH + gap} width={nodeW} height={bH} fill="#14B8A6" rx="2" onMouseEnter={() => setHover({ label: p.b.label, value: p.b.value, pct: (bv / tot) * 100, x: colX[1], y: top + aH + gap })} onMouseLeave={() => setHover(null)} />
-        <text x={colX[1] + 16} y={top + 14} fontSize="12" fontWeight="600" fill="#0F1115">
+        <text x={colX[1] + 16} y={top + 14} fontSize="12" fontWeight="600" fill={INK}>
           {p.a.label}
         </text>
         <text x={colX[1] + 16} y={top + 30} fontSize="11" fill={AXIS}>
@@ -177,7 +178,7 @@ export function EnergyFlow(p: { total: number; a: { label: string; value: number
             <g key={pt.label} onMouseEnter={() => setHover({ label: pt.label, value: pt.value, pct: (Math.max(pt.value, 0) / tot) * 100, x: colX[2] - 20, y: pt.y })} onMouseLeave={() => setHover(null)}>
               {seg}
               <rect x={colX[2]} y={pt.y} width={nodeW} height={Math.max(pt.h, 2)} fill={pt.color} rx="2" />
-              <text x={colX[2] + 16} y={pt.y + Math.max(pt.h, 10) / 2 + 4} fontSize="11" fill="#0F1115">
+              <text x={colX[2] + 16} y={pt.y + Math.max(pt.h, 10) / 2 + 4} fontSize="11" fill={INK}>
                 {pt.label} · {fmtKwh(pt.value)} kWh
               </text>
             </g>
@@ -217,14 +218,14 @@ export function WindowStrips({
   const x = (ms: number, d0: number) => padL + ((ms - d0) / 86_400_000) * iw;
   const h = days.length * 22 + 26;
   return (
-    <div ref={ref} className="relative w-full">
+    <div ref={ref} className="relative w-full overflow-hidden">
       <svg width={w} height={h} role="img" aria-label="Efficiency window per day">
         {days.map((d, i) => (
           <g key={d.label}>
             <text x={0} y={i * 22 + 13} fontSize="11" fill={AXIS}>
               {d.label}
             </text>
-            <rect x={padL} y={i * 22 + 2} width={iw} height={14} fill="#F1F2F5" rx="2" />
+            <rect x={padL} y={i * 22 + 2} width={iw} height={14} fill="var(--color-subtle)" rx="2" />
             {d.segs.map((s, j) => {
               const sx = x(s.startMs, d.dayStartMs);
               const sw = Math.max(3, x(s.endMs, d.dayStartMs) - sx);
@@ -302,7 +303,7 @@ export function Donut({ parts, center }: { parts: { label: string; value: number
             />
           );
         })}
-        <text x="70" y="70" textAnchor="middle" fontSize="16" fontWeight="600" fill="#0F1115">
+        <text x="70" y="70" textAnchor="middle" fontSize="16" fontWeight="600" fill={INK}>
           {hp ? hp.value.toFixed(1) : center}
         </text>
         <text x="70" y="86" textAnchor="middle" fontSize="10" fill={AXIS}>
@@ -340,7 +341,7 @@ export function StackedBars(p: {
   const x = (i: number) => padL + (iw / p.labels.length) * (i + 0.5);
   const tk = [...ticks(max), ...(minV < 0 ? [minV] : [])];
   return (
-    <div ref={ref} className="relative w-full">
+    <div ref={ref} className="relative w-full overflow-hidden">
       <svg width={w} height={h} role="img" aria-label={`Stacked bars, ${p.unit}`}>
         {tk.map((t) => (
           <g key={t}>
@@ -444,11 +445,15 @@ export function Scatter<T = unknown>(p: {
     const g = c.getContext("2d")!;
     g.scale(dpr, dpr);
     g.clearRect(0, 0, w, h);
+    const cs = getComputedStyle(document.documentElement);
+    const axisClr = cs.getPropertyValue("--color-ink-3").trim() || "#6B7280";
+    const gridClr = cs.getPropertyValue("--color-line").trim() || "#E7E8EC";
+    const inkClr = cs.getPropertyValue("--color-ink").trim() || "#0F1115";
     g.font = "11px sans-serif";
-    g.fillStyle = AXIS;
+    g.fillStyle = axisClr;
     for (const t of ticks(ymax)) {
       const yy = padT + ih - (t / ymax) * ih;
-      g.strokeStyle = GRID;
+      g.strokeStyle = gridClr;
       g.beginPath();
       g.moveTo(padL, yy);
       g.lineTo(w - 10, yy);
@@ -468,7 +473,7 @@ export function Scatter<T = unknown>(p: {
     g.fillText(p.yLabel, 0, 0);
     g.restore();
     if (p.refSlope && Number.isFinite(p.refSlope)) {
-      g.strokeStyle = "#0F1115";
+      g.strokeStyle = inkClr;
       g.setLineDash([4, 4]);
       g.beginPath();
       g.moveTo(padL, padT + ih);
@@ -488,7 +493,7 @@ export function Scatter<T = unknown>(p: {
     g.globalAlpha = 1;
   }, [p, w, h, xmax, ymax, iw, ih, hover]);
   return (
-    <div ref={ref} className="relative w-full">
+    <div ref={ref} className="relative w-full overflow-hidden">
       <canvas
         ref={cv}
         style={{ width: w, height: h }}

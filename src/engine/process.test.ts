@@ -209,4 +209,29 @@ describe("dashboard helpers", () => {
     expect(day1Ins[0].text).toContain("12 Sep");
     expect(day1Ins[0].text).not.toContain("13 Sep");
   });
+
+  it("builds valid synthetic sample report data and grid", async () => {
+    const { buildSampleData } = await import("../app/sampleReport");
+    const { unpackGrid } = await import("./pack");
+    const { rec, gridBuf } = buildSampleData();
+    expect(rec.id).toBe("sample");
+    expect(rec.days).toEqual(["2026-09-12", "2026-09-13"]);
+    expect(rec.cols.length).toBe(18);
+    expect(rec.eff?.total?.distanceKm).toBeGreaterThan(100);
+    const grid = unpackGrid(gridBuf, rec.cols);
+    expect(grid.bins.length).toBe(240);
+  });
+
+  it("buckets histogram values and resolves signal names", async () => {
+    const { buildHistogram, resolveSignalKey } = await import("../app/briefing");
+    const bins = buildHistogram([0, 10, 20, 30, 40, null], 4);
+    expect(bins.length).toBe(4);
+    expect(bins.reduce((s, b) => s + b.count, 0)).toBe(5);
+    const rec = {
+      cols: ["BMS_SOC@BMS_Status"],
+      signals: { "BMS_SOC@BMS_Status": { name: "BMS_SOC", msgName: "BMS_Status", unit: "%", comment: "" } },
+    } as unknown as Parameters<typeof resolveSignalKey>[0];
+    expect(resolveSignalKey(rec, "BMS_SOC")).toBe("BMS_SOC@BMS_Status");
+    expect(resolveSignalKey(rec, "MISSING_SIG")).toBeNull();
+  });
 });
