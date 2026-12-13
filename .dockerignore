@@ -1,0 +1,28 @@
+# Dependencies & build output
+node_modules
+dist
+dist-ssr
+*.tsbuildinfo
+
+# Version control & editor metadata
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+
+# Local test artifacts, fixtures, design dumps, and logs
+.smoke
+fixtures
+design
+coverage
+playwright-report
+test-results
+*.log
+.env
+.env.*
+
+# Never bake local CAN logs, DBC files, or archives into the image
+*.asc
+*.dbc
+*.zip

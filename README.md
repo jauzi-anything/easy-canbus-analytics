@@ -63,7 +63,33 @@ scripts/     fixture generator, smoke and end-to-end checks, benchmark
 
 ## Deploy
 
-Static hosting that can set headers (Cloudflare Pages, Netlify, Vercel). `public/_headers` sets cross-origin isolation, a strict CSP, and caching. GitHub Pages cannot set these headers.
+Static hosting that can set headers (Cloudflare Pages, Netlify, Vercel) or self-hosted with Docker. `public/_headers` and `docker/security-headers.conf` set cross-origin isolation, a strict CSP, and caching. GitHub Pages cannot set these headers.
+
+### Docker (VPS + Traefik)
+
+Production uses a multi-stage build (`node:24-slim` builder → `nginxinc/nginx-unprivileged:1.27-alpine` listening on port `3000` with `/healthz`) attached to external network `proxy_net`:
+
+```bash
+docker compose up -d --build
+```
+
+To update after pulling new commits:
+
+```bash
+git pull && docker compose up -d --build
+```
+
+### Docker (Local Preview & Dev)
+
+Without Traefik / `proxy_net`:
+
+```bash
+# Production build served on http://localhost:3000
+docker compose -f docker-compose.local.yml up --build
+
+# Optional Vite dev server with HMR on http://localhost:5173
+docker compose -f docker-compose.local.yml --profile dev up --build canbus-dev
+```
 
 ## Rules
 

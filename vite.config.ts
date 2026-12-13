@@ -35,7 +35,11 @@ export default defineConfig({
     }),
   ],
   worker: { format: "es" },
-  server: { headers: securityHeaders },
+  server: {
+    port: 5173,
+    headers: securityHeaders,
+    watch: process.env.CHOKIDAR_USEPOLLING === "true" ? { usePolling: true } : undefined,
+  },
   preview: { headers: securityHeaders },
   test: { environment: "node", include: ["src/**/*.test.ts"] },
 });

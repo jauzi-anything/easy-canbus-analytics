@@ -1,0 +1,20 @@
+services:
+  canbus:
+    build:
+      context: .
+      target: production
+    container_name: canbus-processor-web
+    restart: unless-stopped
+    networks:
+      - proxy_net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.canbus.rule=Host(`canbus.jauzi.my.id`)"
+      - "traefik.http.routers.canbus.entrypoints=websecure"
+      - "traefik.http.routers.canbus.tls=true"
+      - "traefik.http.routers.canbus.tls.certresolver=cloudflare"
+      - "traefik.http.services.canbus.loadbalancer.server.port=3000"
+
+networks:
+  proxy_net:
+    external: true
