@@ -13,6 +13,7 @@
     "lint": "oxlint src",
     "fixtures": "node scripts/gen-fixtures.mjs fixtures 2 6",
     "smoke": "node scripts/e2e-smoke.mjs fixtures .smoke",
+    "smoke:docker": "node scripts/docker-smoke.mjs",
     "e2e": "node scripts/e2e-flow.mjs fixtures .smoke",
     "bench": "vitest run scripts/bench.test.ts --dir . --reporter=verbose"
   },

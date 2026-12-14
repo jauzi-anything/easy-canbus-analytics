@@ -91,6 +91,17 @@ docker compose -f docker-compose.local.yml up --build
 docker compose -f docker-compose.local.yml --profile dev up --build canbus-dev
 ```
 
+### CI/CD (GitHub Actions + GHCR + Tailscale VPS)
+
+`.github/workflows/deploy.yml` runs on `push` / `pull_request` to `main` (and `workflow_dispatch`):
+
+1. **`ci`**: `typecheck`, `lint`, `test`, `build`.
+2. **`build-and-verify`**: builds the `linux/amd64` production Docker image, runs `npm run smoke:docker` (health, SPA fallback, security & cache headers) and `npm run e2e` against the running container, then pushes `ghcr.io/jauzi-anything/easy-canbus-analytics:latest` and `:sha-<commit>` on non-PR runs.
+3. **`deploy`** *(enabled only when Repository Variable `ENABLE_AUTO_DEPLOY=true`)*: joins Tailscale via OAuth (`tag:ci`), SSHes to the VPS (`deploy` user), runs `docker compose pull && docker compose up -d` in `VPS_APP_DIR` (default `/opt/canbus`), waits for container `healthy` status, and prunes old images.
+
+Required GitHub **Secrets** (for `deploy`): `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, and optionally `VPS_PORT` (default `22`).  
+Optional GitHub **Variables**: `ENABLE_AUTO_DEPLOY` (`true` once VPS migration is ready), `VPS_APP_DIR` (default `/opt/canbus`).
+
 ## Rules
 
 - No network requests with user data; no third-party scripts, fonts, or analytics at runtime.

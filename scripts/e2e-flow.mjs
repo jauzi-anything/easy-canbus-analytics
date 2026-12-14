@@ -1,18 +1,42 @@
-// End-to-end check of the full flow in a local Chrome: files -> signals -> settings -> review -> run -> report -> export.
-// Usage: node scripts/e2e-flow.mjs <fixturesDir> <outDir>   (needs "npm run build && npm run preview" on port 4173)
+// End-to-end check of the full flow in Chrome: files -> signals -> settings -> review -> run -> report -> export.
+// Usage: node scripts/e2e-flow.mjs [fixturesDir] [outDir]
+// Env: BASE_URL (default http://localhost:4173), CHROME_PATH (auto-detected if omitted)
 import { chromium } from "playwright-core";
-import { writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const [FX = "fixtures", OUT = ".smoke"] = process.argv.slice(2);
-const browser = await chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe", headless: true });
+const BASE = (process.env.BASE_URL || "http://localhost:4173").replace(/\/$/, "");
+mkdirSync(OUT, { recursive: true });
+
+function findChrome() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  const candidates = [
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  ];
+  const hit = candidates.find((p) => existsSync(p));
+  if (!hit) throw new Error("Chrome/Chromium executable not found. Set CHROME_PATH.");
+  return hit;
+}
+
+const browser = await chromium.launch({
+  executablePath: findChrome(),
+  headless: true,
+  args: process.env.CI ? ["--no-sandbox", "--disable-dev-shm-usage"] : [],
+});
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
 const page = await ctx.newPage();
 const errors = [];
 const foreign = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-page.on("request", (r) => !r.url().startsWith("http://localhost:4173") && !r.url().startsWith("blob:") && !r.url().startsWith("data:") && foreign.push(r.url()));
+page.on("request", (r) => !r.url().startsWith(BASE) && !r.url().startsWith("blob:") && !r.url().startsWith("data:") && foreign.push(r.url()));
 const shot = (n) => page.screenshot({ path: join(OUT, `${n}.png`), fullPage: true });
 const step = async (name, fn) => {
   const t = Date.now();
@@ -21,7 +45,7 @@ const step = async (name, fn) => {
 };
 
 await step("landing", async () => {
-  await page.goto("http://localhost:4173/");
+  await page.goto(`${BASE}/`);
   await page.locator("input[webkitdirectory]").setInputFiles(FX);
   await page.waitForURL("**/new/files");
   await page.getByText("Efficiency-ready").waitFor({ timeout: 20000 });
@@ -60,7 +84,7 @@ await step("run", async () => {
   await page.waitForTimeout(600);
   await shot("06_overview");
 });
-for (const tab of ["Efficiency", "Energy", "Signals", "Data quality"]) {
+for (const tab of ["Efficiency", "Energy", "Signals", "Briefing", "Data quality"]) {
   await step(`tab ${tab}`, async () => {
     await page.getByRole("link", { name: tab, exact: true }).click();
     await page.waitForTimeout(1500);
@@ -84,26 +108,31 @@ await step("export zip", async () => {
   await shot("09_exports");
 });
 await step("library", async () => {
-  await page.goto("http://localhost:4173/analyses");
+  await page.goto(`${BASE}/analyses`);
   await page.getByRole("heading", { name: "Analyses" }).waitFor();
   await shot("10_analyses");
-  await page.goto("http://localhost:4173/settings");
+  await page.goto(`${BASE}/settings`);
+  await page.getByText("Memory budget for processing").waitFor();
   await page.getByText("Version").waitFor();
   await shot("11_settings");
-  await page.goto("http://localhost:4173/nope");
+  await page.goto(`${BASE}/nope`);
   await page.getByText("Signal lost").waitFor();
 });
 await step("offline", async () => {
-  await page.goto("http://localhost:4173/");
+  await page.goto(`${BASE}/`);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForTimeout(1500);
   await ctx.setOffline(true);
   await page.reload();
   await page.getByRole("heading", { name: "Process CAN bus data" }).waitFor({ timeout: 10000 });
-  await page.goto("http://localhost:4173/analyses");
+  await page.goto(`${BASE}/analyses`);
   await page.getByRole("heading", { name: "Analyses" }).waitFor({ timeout: 10000 });
   await ctx.setOffline(false);
 });
 writeFileSync(join(OUT, "result.json"), JSON.stringify({ errors, foreign }, null, 1));
 console.log(JSON.stringify({ errors, foreign }, null, 1));
 await browser.close();
+if (errors.length || foreign.length) {
+  console.error(`E2E failed: ${errors.length} console/page error(s), ${foreign.length} foreign request(s).`);
+  process.exit(1);
+}
