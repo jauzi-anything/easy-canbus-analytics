@@ -9,6 +9,11 @@ const securityHeaders = {
   "Cross-Origin-Opener-Policy": "same-origin",
   "Cross-Origin-Embedder-Policy": "require-corp",
 };
+const previewHeaders = {
+  ...securityHeaders,
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+};
 
 export default defineConfig({
   plugins: [
@@ -40,6 +45,6 @@ export default defineConfig({
     headers: securityHeaders,
     watch: process.env.CHOKIDAR_USEPOLLING === "true" ? { usePolling: true } : undefined,
   },
-  preview: { headers: securityHeaders },
+  preview: { headers: previewHeaders },
   test: { environment: "node", include: ["src/**/*.test.ts"] },
 });

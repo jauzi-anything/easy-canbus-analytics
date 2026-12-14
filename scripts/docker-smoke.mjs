@@ -26,7 +26,7 @@ function checkSecurityHeaders(path, headers) {
   assert(headers.get("cross-origin-opener-policy") === "same-origin", `${path}: missing COOP=same-origin`);
   assert(headers.get("cross-origin-embedder-policy") === "require-corp", `${path}: missing COEP=require-corp`);
   const csp = headers.get("content-security-policy") || "";
-  assert(csp.includes("default-src 'self'") && csp.includes("worker-src 'self' blob:"), `${path}: unexpected CSP (${csp})`);
+  assert(csp.includes("default-src 'self'") && csp.includes("font-src 'self' data:") && csp.includes("worker-src 'self' blob:"), `${path}: unexpected CSP (${csp})`);
   assert(headers.get("referrer-policy") === "no-referrer", `${path}: missing Referrer-Policy=no-referrer`);
   assert(headers.get("x-content-type-options") === "nosniff", `${path}: missing X-Content-Type-Options=nosniff`);
 }
