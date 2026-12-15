@@ -97,9 +97,9 @@ docker compose -f docker-compose.local.yml --profile dev up --build canbus-dev
 
 1. **`ci`**: `typecheck`, `lint`, `test`, `build`.
 2. **`build-and-verify`**: builds the `linux/amd64` production Docker image, runs `npm run smoke:docker` (health, SPA fallback, security & cache headers) and `npm run e2e` against the running container, then pushes `ghcr.io/jauzi-anything/easy-canbus-analytics:latest` and `:sha-<commit>` on non-PR runs.
-3. **`deploy`** *(enabled only when Repository Variable `ENABLE_AUTO_DEPLOY=true`)*: joins Tailscale via OAuth (`tag:ci`), SSHes to the VPS (`deploy` user), runs `docker compose pull && docker compose up -d` in `VPS_APP_DIR` (default `/opt/canbus`), waits for container `healthy` status, and prunes old images.
+3. **`deploy`** *(enabled only when Repository Variable `ENABLE_AUTO_DEPLOY=true`)*: joins Tailscale via OAuth (`tag:ci`), connects to the VPS (`deploy` user) over Tailscale SSH, runs `docker compose pull && docker compose up -d` in `VPS_APP_DIR` (default `/opt/canbus`), waits for container `healthy` status, and prunes old images.
 
-Required GitHub **Secrets** (for `deploy`): `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, and optionally `VPS_PORT` (default `22`).  
+Required GitHub **Secrets** (for `deploy`): `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `VPS_HOST` (Tailscale IP or MagicDNS name), `VPS_USER`.  
 Optional GitHub **Variables**: `ENABLE_AUTO_DEPLOY` (`true` once VPS migration is ready), `VPS_APP_DIR` (default `/opt/canbus`).
 
 ## Rules

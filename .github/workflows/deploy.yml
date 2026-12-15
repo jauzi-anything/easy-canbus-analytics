@@ -141,7 +141,7 @@ jobs:
           cache-from: type=gha
 
   deploy:
-    name: Deploy to VPS via Tailscale & SSH
+    name: Deploy to VPS via Tailscale SSH
     needs: build-and-verify
     if: github.event_name != 'pull_request' && vars.ENABLE_AUTO_DEPLOY == 'true'
     runs-on: ubuntu-latest
@@ -158,24 +158,12 @@ jobs:
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_PORT: ${{ secrets.VPS_PORT }}
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_APP_DIR: ${{ vars.VPS_APP_DIR }}
         run: |
           set -euo pipefail
-          install -d -m 700 ~/.ssh
-          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-
-          PORT="${VPS_PORT:-22}"
           APP_DIR="${VPS_APP_DIR:-/opt/canbus}"
 
-          ssh -i ~/.ssh/deploy_key \
-            -p "$PORT" \
-            -o StrictHostKeyChecking=accept-new \
-            -o BatchMode=yes \
-            -o ConnectTimeout=15 \
-            "${VPS_USER}@${VPS_HOST}" \
+          tailscale ssh "${VPS_USER}@${VPS_HOST}" \
             "APP_DIR='$APP_DIR' bash -s" <<'EOF'
           set -euo pipefail
           cd "$APP_DIR"
