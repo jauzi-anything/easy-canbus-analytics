@@ -11,10 +11,11 @@ dist-ssr
 .idea
 .DS_Store
 
-# Local test artifacts, fixtures, design dumps, and logs
+# Local test artifacts, fixtures, design dumps, portfolio drafts, and logs
 .smoke
 fixtures
 design
+portfolio
 coverage
 playwright-report
 test-results

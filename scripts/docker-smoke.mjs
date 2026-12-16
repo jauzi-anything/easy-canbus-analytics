@@ -1,6 +1,35 @@
 // Smoke test for the production Nginx Docker container (health, SPA fallback, PWA, security & cache headers).
 // Usage: BASE_URL=http://127.0.0.1:3000 node scripts/docker-smoke.mjs
+import http from "node:http";
+
 const BASE = (process.env.BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
+
+function checkHostRedirect(host, path, expectedLocation) {
+  const u = new URL(BASE);
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        hostname: u.hostname,
+        port: u.port || 80,
+        path,
+        method: "GET",
+        headers: { Host: host },
+      },
+      (res) => {
+        res.resume();
+        if (res.statusCode !== 301) {
+          return reject(new Error(`Host ${host}${path}: expected 301, got ${res.statusCode}`));
+        }
+        if (res.headers.location !== expectedLocation) {
+          return reject(new Error(`Host ${host}${path}: expected Location "${expectedLocation}", got "${res.headers.location}"`));
+        }
+        resolve();
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
+}
 
 function assert(cond, msg) {
   if (!cond) throw new Error(msg);
@@ -73,6 +102,9 @@ async function main() {
   const missing = await fetch(`${BASE}/assets/does-not-exist-404.js`);
   assert(missing.status === 404, `Missing asset expected 404, got ${missing.status}`);
   console.log("ok  GET /assets/does-not-exist-404.js -> 404");
+
+  await checkHostRedirect("canbus.jauzi.my.id", "/analyses/sample?ref=cv", "https://easy-canbus.jauzi.my.id/analyses/sample?ref=cv");
+  console.log("ok  Host canbus.jauzi.my.id -> 301 https://easy-canbus.jauzi.my.id/analyses/sample?ref=cv");
 
   console.log("Docker smoke test passed.");
 }

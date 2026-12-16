@@ -23,10 +23,11 @@ dist-ssr
 *.sln
 *.sw?
 
-# Local test data, design dumps, and outputs (never commit company logs, DBC files, or design exports)
+# Local test data, design dumps, portfolio drafts, and outputs (never commit company logs, DBC files, or design exports)
 fixtures/
 .smoke/
 design/
+portfolio/
 coverage/
 playwright-report/
 test-results/
